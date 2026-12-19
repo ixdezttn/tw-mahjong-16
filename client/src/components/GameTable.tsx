@@ -475,14 +475,14 @@ export const GameTable: React.FC<GameTableProps> = ({
 
       {/* 聽牌小提示（左上靠手牌上方） */}
       {state.tenpaiList.length > 0 && (
-        <div className="relative z-20 flex items-center gap-1.5 px-3 pb-0.5">
-          <div className="cute-card flex items-center gap-1.5 rounded-2xl bg-amber-100/95 px-2 py-0.5 text-[#1b2a24]">
-            <span className="text-[11px] font-black text-amber-800">聽牌</span>
-            <div className="flex items-center gap-1">
+        <div className="relative z-20 flex items-center gap-1.5 px-3 pb-1.5">
+          <div className="cute-card flex items-center gap-2 rounded-2xl bg-amber-100/95 px-2.5 py-1.5 text-[#1b2a24]">
+            <span className="text-xs font-black text-amber-800 shrink-0">聽牌</span>
+            <div className="flex items-center gap-1.5">
               {state.tenpaiList.slice(0, 8).map((item) => (
                 <div key={item.tile} className="relative flex flex-col items-center">
                   <MahjongTile code={item.tile} size="river" />
-                  <span className="text-[8px] font-black text-emerald-800 leading-none">
+                  <span className="mt-2 rounded-full bg-emerald-700 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-black text-white leading-tight whitespace-nowrap">
                     剩{item.remaining}
                   </span>
                 </div>
