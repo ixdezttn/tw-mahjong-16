@@ -4,7 +4,7 @@ import { FLOWER_NAMES, HONOR_SHORT, getTileMeta } from '@twmj/shared';
 interface MahjongTileProps {
   code?: string;
   back?: boolean;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'river' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   selected?: boolean;
   highlight?: boolean;
   dimmed?: boolean;
@@ -15,10 +15,11 @@ interface MahjongTileProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<MahjongTileProps['size']>, string> = {
-  xs: 'w-[22px] h-[30px] sm:w-[26px] sm:h-[36px] rounded-[4px]',
-  sm: 'w-[28px] h-[39px] sm:w-[34px] sm:h-[47px] rounded-[5px]',
+  river: 'mj-tile-river rounded-[3px] sm:rounded-[4px]',
+  xs: 'w-[20px] h-[28px] sm:w-[25px] sm:h-[34px] rounded-[4px]',
+  sm: 'w-[26px] h-[36px] sm:w-[32px] sm:h-[44px] rounded-[5px]',
   md: 'w-[34px] h-[48px] sm:w-[40px] sm:h-[56px] rounded-[6px]',
-  lg: 'w-[clamp(24px,4.9vw,48px)] h-[clamp(36px,7vw,68px)] rounded-[6px] sm:rounded-[7px]',
+  lg: 'mj-tile-hand rounded-[5px] sm:rounded-[7px]',
   xl: 'w-[46px] h-[64px] rounded-[8px]',
 };
 

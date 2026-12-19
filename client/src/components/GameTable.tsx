@@ -171,28 +171,43 @@ export const GameTable: React.FC<GameTableProps> = ({
         </div>
 
         <div className="min-w-0 leading-tight">
-          <div className="max-w-[72px] sm:max-w-[96px] truncate text-[11px] sm:text-xs font-black text-amber-100">
+          <div className="max-w-[74px] sm:max-w-[96px] truncate text-[10px] sm:text-xs font-black text-amber-100">
             {player.name}
           </div>
-          <div className="text-[10px] sm:text-xs font-bold text-emerald-200">
-            {player.score} 分
+          <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-emerald-200">
+            <span>{player.score}分</span>
+            {player.flowers.length > 0 && (
+              <span className="text-[9px] font-black text-rose-200">
+                花{player.flowers.length}
+              </span>
+            )}
           </div>
-          {player.flowers.length > 0 && (
-            <div className="text-[9px] font-black text-rose-200">
-              花×{player.flowers.length}
-            </div>
-          )}
         </div>
       </div>
     );
   };
 
-  const renderMelds = (player: PlayerPublicInfo, size: 'xs' | 'sm' = 'xs') => {
+  const renderHandBacks = (count: number, maxShown = 13) => {
+    if (count <= 0) return null;
+    const shown = Math.min(count, maxShown);
+    return (
+      <div className="flex items-center gap-1 rounded-full bg-black/25 px-1.5 py-0.5">
+        <div className="flex items-center">
+          {Array.from({ length: shown }).map((_, i) => (
+            <div key={i} className="tile-back h-3 w-2 sm:h-3.5 sm:w-2.5 rounded-[2px] -ml-[2px] first:ml-0" />
+          ))}
+        </div>
+        <span className="text-[9px] sm:text-[10px] font-black text-emerald-100">{count}</span>
+      </div>
+    );
+  };
+
+  const renderMelds = (player: PlayerPublicInfo, size: 'river' | 'xs' | 'sm' = 'river') => {
     if (player.melds.length === 0) return null;
     return (
       <div className="flex items-center gap-1 flex-wrap">
         {player.melds.map((m, mi) => (
-          <div key={mi} className="flex items-center gap-[1px] rounded-md bg-black/20 p-[2px]">
+          <div key={mi} className="flex items-center gap-[1px] rounded-md bg-black/20 p-[1.5px]">
             {m.tiles.map((t, ti) => (
               <MahjongTile
                 key={ti}
@@ -207,7 +222,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     );
   };
 
-  const renderDiscards = (seat: number, maxCols = 8) => {
+  const renderDiscards = (seat: number, maxCols = 10) => {
     const p = state.players[seat];
     if (!p || p.discards.length === 0) return null;
     return (
@@ -222,7 +237,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             <MahjongTile
               key={`${seat}-${i}`}
               code={tile}
-              size="xs"
+              size="river"
               highlight={isLatest || matchesSelected}
             />
           );
@@ -312,164 +327,162 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   return (
     <div className="mj-table-bg relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden">
-      {/* 頂部 HUD（參考圖左上圈風 + 右上圓形控制鈕） */}
-      <div className="relative z-20 flex items-start justify-between px-2.5 sm:px-4 pt-1.5 sm:pt-2 pointer-events-none">
+      {/* 頂部 HUD（參考圖左上圈風 + 對家 + 右上圓形控制鈕） */}
+      <div className="relative z-20 flex items-start justify-between px-2 sm:px-4 pt-1 sm:pt-1.5 pointer-events-none">
         {/* 左上：圈風、剩餘牌數、房號 */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <div className="rounded-2xl border-2 border-amber-300/80 bg-[#0b3d2e]/85 px-2.5 sm:px-3 py-1 text-amber-200 shadow">
-            <span className="text-xs sm:text-sm font-black">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1 sm:gap-2">
+          <div className="rounded-2xl border-2 border-amber-300/80 bg-[#0b3d2e]/85 px-2 sm:px-3 py-0.5 sm:py-1 text-amber-200 shadow">
+            <span className="text-[11px] sm:text-sm font-black">
               {WIND_NAMES[state.windRound % 4]}風圈
             </span>
             {state.dealerStreak > 0 && (
-              <span className="ml-1.5 rounded-full bg-amber-300 px-1.5 py-0.2 text-[10px] font-black text-[#1b2a24]">
+              <span className="ml-1 rounded-full bg-amber-300 px-1.5 text-[9px] font-black text-[#1b2a24]">
                 連{state.dealerStreak}
               </span>
             )}
           </div>
-          <div className="rounded-2xl border-2 border-white/25 bg-black/30 px-2.5 py-1 text-[11px] sm:text-xs font-black text-emerald-100">
+          <div className="rounded-2xl border-2 border-white/25 bg-black/30 px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-black text-emerald-100">
             餘 <span className="text-amber-300">{state.wallRemaining}</span> 張
           </div>
           <button
             onClick={copyRoomCode}
-            className="hidden sm:flex items-center gap-1 rounded-2xl border-2 border-white/25 bg-black/30 px-2.5 py-1 text-[11px] font-black text-white hover:bg-black/45"
+            className="hidden sm:flex items-center gap-1 rounded-2xl border-2 border-white/25 bg-black/30 px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-black text-white hover:bg-black/45"
           >
             房號 {state.roomCode}
-            {copied ? <Check className="h-3.5 w-3.5 text-lime-300" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3 w-3 text-lime-300" /> : <Copy className="h-3 w-3" />}
           </button>
         </div>
 
-        {/* 對家資訊與牌 */}
+        {/* 對家資訊、明牌與牌背（緊湊單行排列不遮擋牌河） */}
         <div className="pointer-events-auto flex flex-col items-center gap-1">
-          {renderPlayerBadge(top, true)}
-          <div className="hidden sm:flex items-center gap-1.5">
-            {renderMelds(top, 'xs')}
-            <div className="flex items-center">
-              {Array.from({ length: Math.min(top.handCount, 10) }).map((_, i) => (
-                <div key={i} className="tile-back h-4 w-3 rounded-[2px] -ml-[2px] first:ml-0" />
-              ))}
-            </div>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {renderPlayerBadge(top, true)}
+            {renderHandBacks(top.handCount, 8)}
           </div>
+          {renderMelds(top, 'river')}
         </div>
 
         {/* 右上：圓形圖示按鈕 */}
-        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="pointer-events-auto flex items-center gap-1 sm:gap-2">
           <button
             onClick={toggleSfx}
-            className="cute-btn flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-emerald-300 to-emerald-500 text-[#1b2a24]"
+            className="cute-btn flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-emerald-300 to-emerald-500 text-[#1b2a24]"
             title="切換音效"
           >
-            {sfxOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {sfxOn ? <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
           </button>
           <button
             onClick={toggleVoice}
-            className="cute-btn flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-sky-300 to-sky-500 text-[#1b2a24]"
+            className="cute-btn flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-sky-300 to-sky-500 text-[#1b2a24]"
             title="切換國語報牌"
           >
-            {voiceOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+            {voiceOn ? <Mic className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <MicOff className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
           </button>
           <button
             onClick={() => setShowHelp((v) => !v)}
-            className="cute-btn flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-indigo-300 to-indigo-500 text-white"
+            className="cute-btn flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-indigo-300 to-indigo-500 text-white"
             title="說明"
           >
-            <HelpCircle className="h-4 w-4" />
+            <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
           <button
             onClick={onLeave}
-            className="cute-btn flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-rose-300 to-rose-500 text-white"
+            className="cute-btn flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-rose-300 to-rose-500 text-white"
             title="離開房間"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
         </div>
       </div>
 
       {/* 中央對戰牌桌區（左家 / 中央四方牌河與輪盤 / 右家） */}
-      <div className="relative z-10 flex flex-1 min-h-0 items-center justify-between px-2 sm:px-4 gap-2">
+      <div className="relative z-10 flex flex-1 min-h-0 items-center justify-between px-1.5 sm:px-4 gap-1 sm:gap-2">
         {/* 左家（上家） */}
-        <div className="flex flex-col items-start gap-1.5 shrink-0">
+        <div className="flex flex-col items-start gap-1 shrink-0 max-w-[140px]">
           {renderPlayerBadge(left, true)}
-          {renderMelds(left, 'xs')}
+          {renderHandBacks(left.handCount, 8)}
+          {renderMelds(left, 'river')}
         </div>
 
-        {/* 中央：四家牌河與方位輪盤 */}
-        <div className="relative flex flex-1 max-w-[660px] h-full min-h-0 flex-col items-center justify-center gap-1 sm:gap-1.5 py-1">
+        {/* 中央：四家牌河與方位輪盤（絕不裁切任何牌河） */}
+        <div className="relative flex flex-1 max-w-[700px] min-h-0 flex-col items-center justify-center gap-1 py-0.5">
           {/* 對家牌河 */}
-          <div className="max-h-[26%] overflow-hidden flex items-end justify-center">
-            {renderDiscards(relSeats.top, 8)}
+          <div className="flex items-end justify-center min-h-[26px]">
+            {renderDiscards(relSeats.top, 10)}
           </div>
 
           {/* 左右牌河 + 方位輪盤 */}
-          <div className="flex w-full items-center justify-center gap-2 sm:gap-4">
-            <div className="hidden xs:flex sm:flex justify-end w-[34%] max-w-[190px]">
-              {renderDiscards(relSeats.left, 5)}
+          <div className="flex w-full items-center justify-center gap-1.5 sm:gap-3">
+            <div className="flex justify-end w-[36%] max-w-[220px]">
+              {renderDiscards(relSeats.left, 6)}
             </div>
 
             {/* 中央方位羅盤與倒數（參考圖正中央元素） */}
-            <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 flex-col items-center justify-center rounded-2xl border-3 border-amber-300/80 bg-[#0b3d2e] text-white shadow-inner">
+            <div className="relative flex h-13 w-13 sm:h-16 sm:w-16 shrink-0 flex-col items-center justify-center rounded-2xl border-2 sm:border-3 border-amber-300/80 bg-[#0b3d2e] text-white shadow-inner">
               <span
-                className={`text-[10px] font-black leading-none ${
-                  state.currentTurn === relSeats.top ? 'text-yellow-300 scale-125' : 'text-emerald-200/70'
+                className={`text-[9px] sm:text-[10px] font-black leading-none ${
+                  state.currentTurn === relSeats.top ? 'text-yellow-300 scale-110' : 'text-emerald-200/70'
                 }`}
               >
                 {WIND_NAMES[(relSeats.top - state.dealerSeat + 4) % 4]}
               </span>
-              <div className="my-0.5 flex w-full items-center justify-around px-1">
+              <div className="my-[1px] flex w-full items-center justify-around px-0.5">
                 <span
-                  className={`text-[10px] font-black ${
-                    state.currentTurn === relSeats.left ? 'text-yellow-300 scale-125' : 'text-emerald-200/70'
+                  className={`text-[9px] sm:text-[10px] font-black ${
+                    state.currentTurn === relSeats.left ? 'text-yellow-300 scale-110' : 'text-emerald-200/70'
                   }`}
                 >
                   {WIND_NAMES[(relSeats.left - state.dealerSeat + 4) % 4]}
                 </span>
-                <span className={`text-lg sm:text-xl font-black leading-none ${countdown !== null && countdown <= 5 ? 'text-rose-300 animate-pulse' : 'text-amber-300'}`}>
+                <span className={`text-sm sm:text-lg font-black leading-none ${countdown !== null && countdown <= 5 ? 'text-rose-300 animate-pulse' : 'text-amber-300'}`}>
                   {countdown ?? '--'}
                 </span>
                 <span
-                  className={`text-[10px] font-black ${
-                    state.currentTurn === relSeats.right ? 'text-yellow-300 scale-125' : 'text-emerald-200/70'
+                  className={`text-[9px] sm:text-[10px] font-black ${
+                    state.currentTurn === relSeats.right ? 'text-yellow-300 scale-110' : 'text-emerald-200/70'
                   }`}
                 >
                   {WIND_NAMES[(relSeats.right - state.dealerSeat + 4) % 4]}
                 </span>
               </div>
               <span
-                className={`text-[10px] font-black leading-none ${
-                  state.currentTurn === relSeats.bottom ? 'text-yellow-300 scale-125' : 'text-emerald-200/70'
+                className={`text-[9px] sm:text-[10px] font-black leading-none ${
+                  state.currentTurn === relSeats.bottom ? 'text-yellow-300 scale-110' : 'text-emerald-200/70'
                 }`}
               >
                 {WIND_NAMES[(relSeats.bottom - state.dealerSeat + 4) % 4]}
               </span>
             </div>
 
-            <div className="hidden xs:flex sm:flex justify-start w-[34%] max-w-[190px]">
-              {renderDiscards(relSeats.right, 5)}
+            <div className="flex justify-start w-[36%] max-w-[220px]">
+              {renderDiscards(relSeats.right, 6)}
             </div>
           </div>
 
           {/* 自家牌河 */}
-          <div className="max-h-[28%] overflow-hidden flex items-start justify-center">
-            {renderDiscards(relSeats.bottom, 9)}
+          <div className="flex items-start justify-center min-h-[26px]">
+            {renderDiscards(relSeats.bottom, 10)}
           </div>
         </div>
 
         {/* 右家（下家） */}
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
+        <div className="flex flex-col items-end gap-1 shrink-0 max-w-[140px]">
           {renderPlayerBadge(right, true)}
-          {renderMelds(right, 'xs')}
+          {renderHandBacks(right.handCount, 8)}
+          {renderMelds(right, 'river')}
         </div>
       </div>
 
       {/* 聽牌小提示（左上靠手牌上方） */}
       {state.tenpaiList.length > 0 && (
-        <div className="relative z-20 flex items-center gap-1.5 px-3 pb-1">
-          <div className="cute-card flex items-center gap-1.5 rounded-2xl bg-amber-100/95 px-2.5 py-1 text-[#1b2a24]">
-            <span className="text-xs font-black text-amber-800">聽牌</span>
+        <div className="relative z-20 flex items-center gap-1.5 px-3 pb-0.5">
+          <div className="cute-card flex items-center gap-1.5 rounded-2xl bg-amber-100/95 px-2 py-0.5 text-[#1b2a24]">
+            <span className="text-[11px] font-black text-amber-800">聽牌</span>
             <div className="flex items-center gap-1">
               {state.tenpaiList.slice(0, 8).map((item) => (
                 <div key={item.tile} className="relative flex flex-col items-center">
-                  <MahjongTile code={item.tile} size="xs" />
-                  <span className="text-[9px] font-black text-emerald-800 leading-none mt-0.5">
+                  <MahjongTile code={item.tile} size="river" />
+                  <span className="text-[8px] font-black text-emerald-800 leading-none">
                     剩{item.remaining}
                   </span>
                 </div>
@@ -479,24 +492,24 @@ export const GameTable: React.FC<GameTableProps> = ({
         </div>
       )}
 
-      {/* 底部自家手牌區（放大清晰、手機好點） */}
-      <div className="relative z-20 w-full px-1.5 sm:px-4 pb-[max(8px,env(safe-area-inset-bottom))] pt-1 bg-gradient-to-t from-[#083326]/90 via-[#0d4d3a]/60 to-transparent">
+      {/* 底部自家手牌區（放大清晰、手機好點、不壓縮中央牌河） */}
+      <div className="relative z-20 w-full px-1.5 sm:px-4 pb-[max(4px,env(safe-area-inset-bottom))] pt-0.5 bg-gradient-to-t from-[#083326]/90 via-[#0d4d3a]/55 to-transparent">
         {/* 自家頭像與狀態提示 */}
-        <div className="mb-1 flex items-end justify-between gap-2 px-1">
-          <div className="flex items-center gap-2">
+        <div className="mb-0.5 flex items-end justify-between gap-2 px-1">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {renderPlayerBadge(me, true)}
-            {renderMelds(me, 'sm')}
+            {renderMelds(me, 'river')}
           </div>
 
           <div className="flex items-center gap-2">
             {isMyTurn ? (
-              <span className="rounded-full border-2 border-[#1b2a24] bg-amber-300 px-3 py-0.5 text-xs sm:text-sm font-black text-[#1b2a24] shadow">
+              <span className="rounded-full border-2 border-[#1b2a24] bg-amber-300 px-2.5 sm:px-3 py-0.5 text-[11px] sm:text-sm font-black text-[#1b2a24] shadow">
                 {selectedIndex !== null && selectedTileCode
                   ? `再點一次打出「${getTileMeta(selectedTileCode).name}」`
                   : '輪到你出牌！'}
               </span>
             ) : (
-              <span className="rounded-full bg-black/35 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100">
+              <span className="rounded-full bg-black/35 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-100">
                 {state.lastEvent?.text ?? '等待對手出牌…'}
               </span>
             )}
@@ -504,7 +517,7 @@ export const GameTable: React.FC<GameTableProps> = ({
         </div>
 
         {/* 自家 16/17 張手牌 */}
-        <div className="flex items-end justify-center gap-[2px] sm:gap-[3px] overflow-x-auto pb-1.5 pt-3">
+        <div className="flex items-end justify-center gap-[2px] sm:gap-[3px] overflow-x-auto pb-1 pt-2">
           {state.myHand.map((tile, idx) => {
             const isDrawnOne = state.drawnTile === tile && idx === state.myHand.lastIndexOf(tile) && isMyTurn;
             return (
