@@ -53,7 +53,7 @@ const DEFAULT_SETTINGS: RoomSettings = {
   basePoints: 30,
   pointPerTai: 10,
   totalRounds: 1, // 預設東風戰（1圈），可調成 4（一將）
-  turnSeconds: 20,
+  turnSeconds: 50,
   enableVoice: true,
 };
 
