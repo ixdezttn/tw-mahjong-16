@@ -36,14 +36,20 @@ export const GameTable: React.FC<GameTableProps> = ({
   onNextHand,
   onLeave,
 }) => {
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sfxOn, setSfxOn] = useState(soundManager.enabled);
   const [voiceOn, setVoiceOn] = useState(voiceManager.enabled);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [bannerText, setBannerText] = useState<string | null>(null);
+  const [discardPreview, setDiscardPreview] = useState<{
+    seq: number;
+    seat: number;
+    tile: string;
+  } | null>(null);
   const lastSeqRef = useRef<number>(0);
+  const discardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 相對座位映射：bottom=自己, right=下家, top=對家, left=上家
   const relSeats = useMemo(() => {
@@ -81,12 +87,21 @@ export const GameTable: React.FC<GameTableProps> = ({
 
     if (ev.type === 'discard') {
       soundManager.playTileClack(1);
+      if (ev.tile) {
+        if (discardTimerRef.current) clearTimeout(discardTimerRef.current);
+        setDiscardPreview({ seq: ev.seq, seat: ev.seat, tile: ev.tile });
+        discardTimerRef.current = setTimeout(() => setDiscardPreview(null), 1300);
+      }
     } else if (ev.type === 'chow' || ev.type === 'pong' || ev.type === 'kong') {
       soundManager.playClaim();
+      if (discardTimerRef.current) clearTimeout(discardTimerRef.current);
+      setDiscardPreview(null);
       setBannerText(ev.type === 'chow' ? '吃！' : ev.type === 'pong' ? '碰！' : '槓！');
       setTimeout(() => setBannerText(null), 1350);
     } else if (ev.type === 'hu' || ev.type === 'tsumo') {
       soundManager.playWinFanfare();
+      if (discardTimerRef.current) clearTimeout(discardTimerRef.current);
+      setDiscardPreview(null);
       setBannerText(ev.type === 'tsumo' ? '自摸！' : '胡牌！');
       setTimeout(() => setBannerText(null), 1600);
     } else if (ev.type === 'flower') {
@@ -98,28 +113,52 @@ export const GameTable: React.FC<GameTableProps> = ({
     }
   }, [state.lastEvent]);
 
+  // 將剛摸進的牌獨立抽出來，固定擺在手牌最右邊空一格
+  const { mainHand, drawnTileRight } = useMemo(() => {
+    if (!isMyTurn || !state.drawnTile) {
+      return { mainHand: state.myHand, drawnTileRight: null as string | null };
+    }
+    const idx = state.myHand.indexOf(state.drawnTile);
+    if (idx === -1) {
+      return { mainHand: state.myHand, drawnTileRight: null as string | null };
+    }
+    const rest = [...state.myHand];
+    const [picked] = rest.splice(idx, 1);
+    return { mainHand: rest, drawnTileRight: picked };
+  }, [isMyTurn, state.myHand, state.drawnTile]);
+
   // 輪到自己換牌或非自己回合時清除選取
   useEffect(() => {
-    if (!isMyTurn) setSelectedIndex(null);
+    if (!isMyTurn) setSelectedKey(null);
   }, [isMyTurn, state.myHand.length]);
 
-  const handleTileClick = (index: number, tile: string) => {
+  const handleTileClick = (key: string, tile: string) => {
     soundManager.unlock();
     if (!isMyTurn) {
       soundManager.playTileSelect();
-      setSelectedIndex(selectedIndex === index ? null : index);
+      setSelectedKey(selectedKey === key ? null : key);
       return;
     }
-    if (selectedIndex === index) {
+    if (selectedKey === key) {
       // 第二次點擊出牌（手機防誤觸）
       soundManager.playTileClack(1.05);
-      setSelectedIndex(null);
+      setSelectedKey(null);
       onDiscard(tile);
     } else {
       soundManager.playTileSelect();
-      setSelectedIndex(index);
+      setSelectedKey(key);
     }
   };
+
+  const selectedTileCode = useMemo(() => {
+    if (!selectedKey) return null;
+    if (selectedKey === 'drawn') return drawnTileRight;
+    if (selectedKey.startsWith('hand-')) {
+      const idx = Number(selectedKey.slice(5));
+      return mainHand[idx] ?? null;
+    }
+    return null;
+  }, [selectedKey, drawnTileRight, mainHand]);
 
   const copyRoomCode = () => {
     navigator.clipboard?.writeText(state.roomCode).catch(() => {});
@@ -141,8 +180,6 @@ export const GameTable: React.FC<GameTableProps> = ({
     soundManager.playButton();
     if (next) voiceManager.speak('國語報牌已開啟');
   };
-
-  const selectedTileCode = selectedIndex !== null ? state.myHand[selectedIndex] : null;
 
   const renderPlayerBadge = (player: PlayerPublicInfo, compact = false) => {
     const ch = getCharacterById(player.characterId);
@@ -504,7 +541,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           <div className="flex items-center gap-2">
             {isMyTurn ? (
               <span className="rounded-full border-2 border-[#1b2a24] bg-amber-300 px-2.5 sm:px-3 py-0.5 text-[11px] sm:text-sm font-black text-[#1b2a24] shadow">
-                {selectedIndex !== null && selectedTileCode
+                {selectedKey !== null && selectedTileCode
                   ? `再點一次打出「${getTileMeta(selectedTileCode).name}」`
                   : '輪到你出牌！'}
               </span>
@@ -516,21 +553,30 @@ export const GameTable: React.FC<GameTableProps> = ({
           </div>
         </div>
 
-        {/* 自家 16/17 張手牌 */}
+        {/* 自家 16/17 張手牌（剛摸到的牌固定擺在最右側並空一格） */}
         <div className="flex items-end justify-center gap-[2px] sm:gap-[3px] overflow-x-auto pb-1 pt-2">
-          {state.myHand.map((tile, idx) => {
-            const isDrawnOne = state.drawnTile === tile && idx === state.myHand.lastIndexOf(tile) && isMyTurn;
+          {mainHand.map((tile, idx) => {
+            const key = `hand-${idx}`;
             return (
               <MahjongTile
-                key={`${idx}-${tile}`}
+                key={`${key}-${tile}`}
                 code={tile}
                 size="lg"
-                selected={selectedIndex === idx}
-                className={isDrawnOne ? 'ml-1.5 sm:ml-2.5' : ''}
-                onClick={() => handleTileClick(idx, tile)}
+                selected={selectedKey === key}
+                onClick={() => handleTileClick(key, tile)}
               />
             );
           })}
+          {drawnTileRight && (
+            <MahjongTile
+              key={`drawn-${drawnTileRight}-${state.myHand.length}`}
+              code={drawnTileRight}
+              size="lg"
+              selected={selectedKey === 'drawn'}
+              className="ml-3 sm:ml-5"
+              onClick={() => handleTileClick('drawn', drawnTileRight)}
+            />
+          )}
         </div>
       </div>
 
@@ -543,6 +589,37 @@ export const GameTable: React.FC<GameTableProps> = ({
         onSelfHu={onSelfHu}
         onSelfKong={onSelfKong}
       />
+
+      {/* 每位玩家出牌時，在畫面中央放大顯示預覽 */}
+      {discardPreview && !bannerText && (() => {
+        const who = state.players[discardPreview.seat];
+        const ch = who ? getCharacterById(who.characterId) : null;
+        return (
+          <div
+            key={discardPreview.seq}
+            className="pointer-events-none fixed left-1/2 top-[43%] z-30 animate-discard-pop"
+          >
+            <div className="cute-card flex flex-col items-center gap-1 rounded-2xl bg-[#fffdf7]/95 px-3 py-2 shadow-2xl">
+              {who && ch && (
+                <div className="flex items-center gap-1">
+                  <img
+                    src={ch.avatar}
+                    alt={who.name}
+                    className="h-5 w-5 rounded-full border border-[#1b2a24] bg-white object-contain"
+                  />
+                  <span className="max-w-[90px] truncate text-[11px] font-black text-emerald-900">
+                    {who.name}
+                  </span>
+                </div>
+              )}
+              <MahjongTile code={discardPreview.tile} size="xl" highlight />
+              <span className="mt-1 text-xs font-black text-[#1b2a24]">
+                {getTileMeta(discardPreview.tile).name}
+              </span>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 動作大字幕特效（吃！碰！槓！胡！） */}
       {bannerText && (

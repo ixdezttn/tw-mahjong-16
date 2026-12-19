@@ -111,6 +111,29 @@
   animation: floatPop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes discardSpotlight {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -44%) scale(0.68);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -54%) scale(0.92);
+  }
+}
+
+.animate-discard-pop {
+  animation: discardSpotlight 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @keyframes pulseRing {
   0%,
   100% {
