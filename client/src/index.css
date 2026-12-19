@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* 翡翠深綠麻將桌質感背景（參考圖色調 + 清新漸層） */
+.mj-table-bg {
+  background:
+    radial-gradient(ellipse 72% 64% at 50% 46%, #1f8a68 0%, #146b51 48%, #0c4736 100%);
+  position: relative;
+}
+
+.mj-table-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px),
+    radial-gradient(circle at 88% 82%, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px);
+  background-size: 48px 48px;
+  pointer-events: none;
+}
+
+/* 可愛粗黑邊貼紙風格卡片 */
+.cute-card {
+  border: 3px solid #1b2a24;
+  box-shadow: 0 5px 0 #1b2a24;
+}
+
+.cute-btn {
+  border: 3px solid #1b2a24;
+  box-shadow: 0 4px 0 #1b2a24;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.cute-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1b2a24;
+}
+
+/* 動作大圓鈕（胡 / 碰 / 槓 / 吃 / 取消） */
+.action-orb {
+  border: 3px solid #1b2a24;
+  box-shadow:
+    0 5px 0 rgba(27, 42, 36, 0.9),
+    inset 0 3px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.action-orb:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.action-orb:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(27, 42, 36, 0.9);
+}
+
+/* 麻將牌立體象牙白外觀 */
+.tile-face {
+  background: linear-gradient(180deg, #fffdf7 0%, #f7f2e4 85%, #e8dfc8 100%);
+  border: 1.5px solid #2b3832;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    0 4px 0 #2d8a68,
+    0 5.5px 0 #1b2a24,
+    0 7px 10px rgba(0, 0, 0, 0.28);
+}
+
+.tile-back {
+  background: linear-gradient(180deg, #35a87d 0%, #248a64 80%, #1c6d4f 100%);
+  border: 1.5px solid #1b2a24;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    0 3px 0 #16543d;
+}
+
+@keyframes floatPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.96);
+  }
+}
+
+.animate-float-pop {
+  animation: floatPop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pulseRing {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.75);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(253, 224, 71, 0);
+  }
+}
+
+.animate-turn-glow {
+  animation: pulseRing 1.4s ease-in-out infinite;
+}
+
+/* 手機橫向空間緊湊優化 */
+@media (max-height: 500px) {
+  .tile-face {
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 3px 0 #2d8a68,
+      0 4px 0 #1b2a24,
+      0 5px 6px rgba(0, 0, 0, 0.25);
+  }
+}
