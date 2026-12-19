@@ -10,7 +10,7 @@ export interface CharacterProfile {
 export const CHARACTERS: CharacterProfile[] = [
   {
     id: 'chi',
-    name: '花圈白寶',
+    name: '草裙吉伊',
     title: '元氣牌咖',
     avatar: '/avatars/char1.png',
     accentColor: '#f9a8d4',
@@ -18,7 +18,7 @@ export const CHARACTERS: CharacterProfile[] = [
   },
   {
     id: 'hachi',
-    name: '藍耳小貓',
+    name: '草裙小八',
     title: '聽牌達人',
     avatar: '/avatars/char2.png',
     accentColor: '#7dd3fc',
@@ -34,7 +34,7 @@ export const CHARACTERS: CharacterProfile[] = [
   },
   {
     id: 'momo',
-    name: '蓬尾飛鼠',
+    name: '草裙小桃',
     title: '摸牌幸運星',
     avatar: '/avatars/char4.png',
     accentColor: '#bae6fd',
