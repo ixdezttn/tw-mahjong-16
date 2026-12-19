@@ -262,6 +262,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   const renderDiscards = (seat: number, maxCols = 10) => {
     const p = state.players[seat];
     if (!p || p.discards.length === 0) return null;
+    const hasMyClaim = state.availableClaims.length > 0;
     return (
       <div
         className="grid gap-[2px] justify-center"
@@ -269,14 +270,24 @@ export const GameTable: React.FC<GameTableProps> = ({
       >
         {p.discards.map((tile, i) => {
           const isLatest = state.lastDiscard?.seat === seat && i === p.discards.length - 1;
+          const isClaimableTile = isLatest && hasMyClaim;
           const matchesSelected = !!selectedTileCode && tile === selectedTileCode;
           return (
-            <MahjongTile
-              key={`${seat}-${i}`}
-              code={tile}
-              size="river"
-              highlight={isLatest || matchesSelected}
-            />
+            <div key={`${seat}-${i}`} className="relative">
+              <MahjongTile
+                code={tile}
+                size="river"
+                highlight={isLatest || matchesSelected}
+                className={
+                  isClaimableTile
+                    ? 'z-10 ring-3 sm:ring-4 ring-rose-400 shadow-[0_0_16px_rgba(251,113,133,0.95)] animate-pulse'
+                    : ''
+                }
+              />
+              {isClaimableTile && (
+                <div className="pointer-events-none absolute -inset-[3px] z-20 rounded-[5px] border-2 border-dashed border-yellow-200" />
+              )}
+            </div>
           );
         })}
       </div>
@@ -590,16 +601,45 @@ export const GameTable: React.FC<GameTableProps> = ({
         onSelfKong={onSelfKong}
       />
 
-      {/* 每位玩家出牌時，在畫面中央放大顯示預覽 */}
-      {discardPreview && !bannerText && (() => {
-        const who = state.players[discardPreview.seat];
+      {/* 每位玩家出牌時放大預覽；若此張可吃/碰/槓/胡，則持續用亮框標示在中央 */}
+      {!bannerText && (() => {
+        const isClaimingNow = state.availableClaims.length > 0 && state.lastDiscard !== null;
+        const target = isClaimingNow
+          ? { key: `claim-${state.lastDiscard!.seat}-${state.lastDiscard!.tile}`, seat: state.lastDiscard!.seat, tile: state.lastDiscard!.tile }
+          : discardPreview
+          ? { key: `disc-${discardPreview.seq}`, seat: discardPreview.seat, tile: discardPreview.tile }
+          : null;
+        if (!target) return null;
+
+        const who = state.players[target.seat];
         const ch = who ? getCharacterById(who.characterId) : null;
+        const claimLabels = isClaimingNow
+          ? Array.from(
+              new Set(
+                state.availableClaims.map((c) =>
+                  c.type === 'hu' ? '胡' : c.type === 'kong' ? '槓' : c.type === 'pong' ? '碰' : '吃'
+                )
+              )
+            ).join(' / ')
+          : null;
+
         return (
           <div
-            key={discardPreview.seq}
-            className="pointer-events-none fixed left-1/2 top-[43%] z-30 animate-discard-pop"
+            key={target.key}
+            className={`pointer-events-none fixed left-1/2 top-[43%] z-30 ${
+              isClaimingNow ? '-translate-x-1/2 -translate-y-1/2' : 'animate-discard-pop'
+            }`}
           >
-            <div className="cute-card flex flex-col items-center gap-1 rounded-2xl bg-[#fffdf7]/95 px-3 py-2 shadow-2xl">
+            <div
+              className={`cute-card flex flex-col items-center gap-1 rounded-2xl bg-[#fffdf7]/95 px-3 py-2 shadow-2xl ${
+                isClaimingNow ? 'ring-4 ring-rose-400 shadow-[0_0_24px_rgba(251,113,133,0.85)]' : ''
+              }`}
+            >
+              {isClaimingNow && claimLabels && (
+                <span className="rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-black text-white tracking-wide">
+                  可 {claimLabels}！
+                </span>
+              )}
               {who && ch && (
                 <div className="flex items-center gap-1">
                   <img
@@ -612,9 +652,9 @@ export const GameTable: React.FC<GameTableProps> = ({
                   </span>
                 </div>
               )}
-              <MahjongTile code={discardPreview.tile} size="xl" highlight />
+              <MahjongTile code={target.tile} size="xl" highlight />
               <span className="mt-1 text-xs font-black text-[#1b2a24]">
-                {getTileMeta(discardPreview.tile).name}
+                {getTileMeta(target.tile).name}
               </span>
             </div>
           </div>

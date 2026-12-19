@@ -348,7 +348,7 @@ export class MahjongGame {
     this.clearTimers();
     if (this.phase !== 'claiming') return;
 
-    this.turnDeadline = Date.now() + 12 * 1000;
+    this.turnDeadline = Date.now() + 20 * 1000;
 
     // 讓所有 AI 先決定
     const hasAIUndecided = this.pendingClaims.some((c) => {
@@ -376,7 +376,7 @@ export class MahjongGame {
         if (c.chosen === 'undecided') c.chosen = null;
       }
       this.resolveClaimsIfReady();
-    }, 12 * 1000 + 300);
+    }, 20 * 1000 + 300);
   }
 
   handleDiscard(seat: number, tile: string): boolean {
